@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>cuida — a caixa de remédio que lembra por quem você ama</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#131b2e;
+    --ink-soft:#3b4560;
+    --paper:#eef0ec;
+    --paper-raise:#ffffff;
+    --paper-dim:#e0e4dd;
+    --alert:#e15241;
+    --morning:#2f6fa6;
+    --afternoon:#3e8f63;
+    --evening:#7c5ca6;
+    --muted:#8891a0;
+    --confirm:#1f9b82;
+    --font-display:'Fraunces', serif;
+    --font-body:'Inter', sans-serif;
+    --font-mono:'JetBrains Mono', monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    font-family:var(--font-body);
+    background:var(--paper);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto;}
+    *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;}
+  }
+  a{color:inherit;}
+  img,canvas{display:block; max-width:100%;}
+  .wrap{max-width:1180px; margin:0 auto; padding:0 32px;}
+  @media (max-width:720px){ .wrap{padding:0 20px;} }
+
+  /* ---------- nav ---------- */
+  header{
+    position:sticky; top:0; z-index:50;
+    background:rgba(238,240,236,0.85);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid rgba(19,27,46,0.08);
+  }
+  nav.wrap{
+    display:flex; align-items:center; justify-content:space-between;
+    height:76px;
+  }
+  .logo{
+    font-family:var(--font-display);
+    font-weight:600; font-size:22px; letter-spacing:-0.01em;
+    display:flex; align-items:center; gap:6px;
+  }
+  .logo .ring{
+    width:9px; height:9px; border-radius:50%;
+    border:2px solid var(--confirm);
+    display:inline-block;
+  }
+  .navlinks{display:flex; align-items:center; gap:36px; font-size:14.5px; font-weight:500;}
+  .navlinks a{opacity:0.75; text-decoration:none; transition:opacity .2s;}
+  .navlinks a:hover{opacity:1;}
+  .nav-cta{
+    background:var(--ink); color:var(--paper);
+    padding:11px 20px; border-radius:100px;
+    font-size:14px; font-weight:600; text-decoration:none;
+    white-space:nowrap;
+  }
+  @media (max-width:860px){ .navlinks a:not(.nav-cta){display:none;} }
+
+  /* ---------- hero ---------- */
+  .hero{
+    padding:76px 0 40px;
+    display:grid; grid-template-columns:1fr 1fr; gap:24px; align-items:center;
+  }
+  @media (max-width:960px){ .hero{grid-template-columns:1fr; padding-top:44px;} }
+  .eyebrow{
+    font-family:var(--font-mono); font-size:12.5px; letter-spacing:0.14em;
+    color:var(--alert); font-weight:700; margin-bottom:22px;
+  }
+  h1{
+    font-family:var(--font-display); font-weight:600;
+    font-size:clamp(36px, 5vw, 58px); line-height:1.04; letter-spacing:-0.02em;
+    max-width:560px;
+  }
+  h1 em{font-style:italic; color:var(--morning); font-weight:500;}
+  .hero p.lead{
+    margin-top:24px; font-size:18px; line-height:1.6; color:var(--ink-soft);
+    max-width:460px;
+  }
+  .cta-row{display:flex; gap:14px; margin-top:36px; flex-wrap:wrap;}
+  .btn-primary{
+    background:var(--ink); color:var(--paper);
+    padding:15px 28px; border-radius:100px; border:none;
+    font-size:15px; font-weight:600; cursor:pointer; text-decoration:none;
+    display:inline-block; transition:transform .2s, background .2s;
+  }
+  .btn-primary:hover{transform:translateY(-2px); background:var(--morning);}
+  .btn-secondary{
+    background:transparent; color:var(--ink);
+    padding:15px 26px; border-radius:100px; border:1.5px solid rgba(19,27,46,0.25);
+    font-size:15px; font-weight:600; cursor:pointer; text-decoration:none;
+    display:inline-block; transition:border-color .2s;
+  }
+  .btn-secondary:hover{border-color:var(--ink);}
+
+  /* ---------- 3d viewer ---------- */
+  .viewer-card{
+    position:relative;
+    background:linear-gradient(180deg, #f7f8f5, #e6e9e1);
+    border-radius:28px;
+    height:480px;
+    overflow:hidden;
+    cursor:grab;
+    border:1px solid rgba(19,27,46,0.06);
+  }
+  .viewer-card:active{cursor:grabbing;}
+  .viewer-card canvas{width:100% !important; height:100% !important; touch-action:none;}
+  .viewer-tag{
+    position:absolute; top:18px; left:20px;
+    font-family:var(--font-mono); font-size:11.5px; letter-spacing:0.06em;
+    color:var(--ink-soft); background:rgba(255,255,255,0.7);
+    padding:6px 12px; border-radius:100px; backdrop-filter:blur(4px);
+  }
+  .viewer-hint{
+    position:absolute; bottom:16px; left:0; right:0; text-align:center;
+    font-size:12.5px; color:var(--ink-soft); font-weight:500;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .viewer-status{
+    position:absolute; top:18px; right:20px;
+    font-family:var(--font-mono); font-size:11.5px; font-weight:700;
+    padding:6px 12px; border-radius:100px;
+    background:rgba(225,82,65,0.12); color:var(--alert);
+    transition:all .3s;
+  }
+  .viewer-status.confirmed{background:rgba(31,155,130,0.14); color:var(--confirm);}
+
+  /* ---------- sections shared ---------- */
+  section{padding:100px 0;}
+  @media (max-width:720px){ section{padding:64px 0;} }
+  .section-head{max-width:620px; margin-bottom:56px;}
+  .kicker{
+    font-family:var(--font-mono); font-size:12px; letter-spacing:0.14em;
+    text-transform:uppercase; color:var(--muted); font-weight:700; margin-bottom:14px;
+  }
+  h2{
+    font-family:var(--font-display); font-weight:600;
+    font-size:clamp(28px, 3.4vw, 40px); letter-spacing:-0.015em; line-height:1.1;
+  }
+  .section-head p{margin-top:16px; color:var(--ink-soft); font-size:16.5px; line-height:1.6;}
+
+  /* ---------- como funciona ---------- */
+  .steps{
+    display:grid; grid-template-columns:repeat(4,1fr); gap:2px;
+    background:rgba(19,27,46,0.08); border-radius:20px; overflow:hidden;
+  }
+  @media (max-width:860px){ .steps{grid-template-columns:1fr;} }
+  .step{
+    background:var(--paper-raise); padding:34px 26px; position:relative;
+  }
+  .step .num{
+    font-family:var(--font-mono); font-size:12px; font-weight:700;
+    color:var(--step-color, var(--morning));
+  }
+  .step h3{
+    font-family:var(--font-display); font-size:19px; font-weight:600;
+    margin:14px 0 10px;
+  }
+  .step p{font-size:14.5px; line-height:1.55; color:var(--ink-soft);}
+  .step .dot{
+    width:8px; height:8px; border-radius:50%;
+    background:var(--step-color, var(--morning)); margin-bottom:16px;
+  }
+
+  /* ---------- compartimentos ---------- */
+  .compart-section{background:var(--ink); color:var(--paper);}
+  .compart-section .kicker{color:rgba(238,240,236,0.5);}
+  .compart-section .section-head p{color:rgba(238,240,236,0.65);}
+  .legend{
+    display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-top:8px;
+  }
+  @media (max-width:720px){ .legend{grid-template-columns:1fr 1fr;} }
+  .legend-item{
+    background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.08);
+    border-radius:16px; padding:22px;
+  }
+  .chip{
+    display:inline-block; width:34px; height:34px; border-radius:10px;
+    margin-bottom:16px;
+  }
+  .legend-item .time{font-family:var(--font-mono); font-size:15px; font-weight:700;}
+  .legend-item .label{font-size:13.5px; color:rgba(238,240,236,0.6); margin-top:4px;}
+
+  /* ---------- app section ---------- */
+  .app-section{display:grid; grid-template-columns:1fr 1fr; gap:64px; align-items:center;}
+  @media (max-width:900px){ .app-section{grid-template-columns:1fr; gap:40px;} }
+  .app-features{display:flex; flex-direction:column; gap:26px; margin-top:32px;}
+  .feature{display:flex; gap:16px;}
+  .feature .ico{
+    width:38px; height:38px; border-radius:10px; flex:none;
+    background:var(--paper-dim); display:flex; align-items:center; justify-content:center;
+    font-size:17px;
+  }
+  .feature h4{font-size:15.5px; font-weight:600; margin-bottom:4px;}
+  .feature p{font-size:14px; color:var(--ink-soft); line-height:1.5;}
+
+  .phone{
+    justify-self:center;
+    width:270px; border-radius:34px; background:var(--ink);
+    padding:10px; box-shadow:0 30px 60px -20px rgba(19,27,46,0.35);
+  }
+  .phone-screen{
+    background:#fff; border-radius:26px; overflow:hidden; font-family:var(--font-body);
+  }
+  .phone-status{
+    display:flex; justify-content:space-between; padding:14px 18px 4px;
+    font-family:var(--font-mono); font-size:11px; color:var(--ink-soft);
+  }
+  .phone-head{padding:8px 18px 16px; font-weight:700; font-size:14px; border-bottom:1px solid var(--paper-dim);}
+  .phone-body{padding:16px 18px;}
+  .phone-label{font-size:11px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:0.06em;}
+  .phone-next{
+    background:var(--paper); border-radius:14px; padding:14px; margin:10px 0 18px;
+  }
+  .phone-next .time{font-family:var(--font-mono); font-size:26px; font-weight:700;}
+  .phone-next .med{font-size:13px; color:var(--ink-soft); margin-top:2px;}
+  .phone-next .badge{
+    display:inline-flex; align-items:center; gap:5px; margin-top:8px;
+    font-size:11px; color:var(--confirm); font-weight:600;
+  }
+  .phone-next .badge:before{content:''; width:6px; height:6px; border-radius:50%; background:var(--confirm);}
+  .agenda-row{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:10px 0; border-bottom:1px solid var(--paper-dim); font-size:13px;
+  }
+  .agenda-row:last-child{border-bottom:none;}
+  .agenda-time{font-family:var(--font-mono); font-weight:700; width:48px;}
+  .agenda-dot{width:8px; height:8px; border-radius:50%; margin-right:8px; flex:none;}
+
+  /* ---------- specs ---------- */
+  .specs-grid{
+    display:grid; grid-template-columns:1.1fr 1fr; gap:64px; align-items:center;
+  }
+  @media (max-width:900px){ .specs-grid{grid-template-columns:1fr; gap:36px;} }
+  .dims{
+    background:var(--paper-raise); border-radius:20px; padding:40px;
+    border:1px solid rgba(19,27,46,0.06);
+  }
+  .dims-row{display:flex; justify-content:space-between; padding:14px 0; border-bottom:1px dashed var(--paper-dim); font-size:14.5px;}
+  .dims-row:last-child{border-bottom:none;}
+  .dims-row span:first-child{color:var(--ink-soft);}
+  .dims-row span:last-child{font-family:var(--font-mono); font-weight:700;}
+  .specs-list{display:flex; flex-direction:column; gap:22px;}
+  .specs-list .item{display:flex; gap:14px; align-items:flex-start;}
+  .specs-list .mark{
+    font-family:var(--font-mono); font-size:12px; color:var(--confirm); font-weight:700;
+    padding-top:3px;
+  }
+
+  /* ---------- trust strip ---------- */
+  .trust{
+    background:var(--paper-dim);
+    display:grid; grid-template-columns:repeat(4,1fr); gap:2px;
+  }
+  @media (max-width:760px){ .trust{grid-template-columns:1fr 1fr;} }
+  .trust-item{
+    background:var(--paper); padding:36px 28px; font-size:14.5px; font-weight:600; line-height:1.4;
+  }
+  .trust-item .icotop{font-size:20px; margin-bottom:14px; display:block;}
+
+  /* ---------- closing cta ---------- */
+  .closing{
+    text-align:center; padding:120px 0;
+  }
+  .closing h2{max-width:620px; margin:0 auto;}
+  .closing p{max-width:480px; margin:18px auto 0; color:var(--ink-soft); font-size:16.5px;}
+  .closing .cta-row{justify-content:center;}
+
+  footer{
+    border-top:1px solid rgba(19,27,46,0.08); padding:40px 0;
+    display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;
+  }
+  footer .tagline{font-size:13px; color:var(--muted);}
+  footer .flinks{display:flex; gap:24px; font-size:13px; color:var(--ink-soft);}
+  footer .flinks a{text-decoration:none;}
+
+  .reveal{opacity:0; transform:translateY(18px); transition:opacity .7s ease, transform .7s ease;}
+  .reveal.in{opacity:1; transform:translateY(0);}
+</style>
+</head>
+<body>
+
+<header>
+  <nav class="wrap">
+    <div class="logo">cuida<span class="ring"></span></div>
+    <div class="navlinks">
+      <a href="#como-funciona">Como funciona</a>
+      <a href="#compartimentos">Organização</a>
+      <a href="#app">App</a>
+      <a href="#specs">Especificações</a>
+      <a class="nav-cta" href="#contato">Agendar demonstração</a>
+    </div>
+  </nav>
+</header>
+
+<section class="hero wrap">
+  <div>
+    <div class="eyebrow">LEMBRE · AVISE · CUIDE</div>
+    <h1>A caixa que <em>lembra</em> por quem você ama.</h1>
+    <p class="lead">Alarme visual, sonoro e direto no celular de quem cuida. Uma ideia simples para resolver um dos maiores riscos do cuidado com idosos: o remédio esquecido.</p>
+    <div class="cta-row">
+      <a href="#como-funciona" class="btn-primary">Ver como funciona</a>
+      <a href="#contato" class="btn-secondary">Falar com a equipe</a>
+    </div>
+  </div>
+
+  <div class="viewer-card" id="viewer">
+    <span class="viewer-tag">MODELO 3D — protótipo conceitual</span>
+    <span class="viewer-status" id="viewerStatus">● ALARME ATIVO</span>
+    <div id="canvas-holder"></div>
+    <div class="viewer-hint">↔ arraste para girar · toque no botão azul para confirmar a dose</div>
+  </div>
+</section>
+
+<section id="como-funciona">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div class="kicker">O ciclo do cuidado</div>
+      <h2>Quatro momentos, um único objetivo: nenhuma dose esquecida.</h2>
+      <p>O fluxo foi pensado para ser óbvio até para quem nunca usou um aparelho eletrônico — do alarme à confirmação.</p>
+    </div>
+    <div class="steps reveal">
+      <div class="step" style="--step-color:var(--morning)">
+        <div class="dot"></div>
+        <div class="num">01 — HORÁRIO</div>
+        <h3>Chegou a hora</h3>
+        <p>O display acorda sozinho e mostra o remédio certo, na dose certa, no horário programado.</p>
+      </div>
+      <div class="step" style="--step-color:var(--alert)">
+        <div class="dot"></div>
+        <div class="num">02 — ALARME</div>
+        <h3>A luz avisa</h3>
+        <p>A barra de luz pisca e o som toca até alguém agir — sem depender só da memória.</p>
+      </div>
+      <div class="step" style="--step-color:var(--evening)">
+        <div class="dot"></div>
+        <div class="num">03 — AÇÃO</div>
+        <h3>Um toque confirma</h3>
+        <p>Um único botão. A pessoa toma o remédio e confirma — simples, tátil, sem telas complicadas.</p>
+      </div>
+      <div class="step" style="--step-color:var(--confirm)">
+        <div class="dot"></div>
+        <div class="num">04 — TRANQUILIDADE</div>
+        <h3>A família sabe</h3>
+        <p>Quem cuida à distância recebe a confirmação no app, em tempo real, e pode relaxar.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="compartimentos" class="compart-section">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div class="kicker">Organização física</div>
+      <h2>Cada horário tem sua cor — para nunca misturar as doses do dia.</h2>
+      <p>Quatro compartimentos internos, cada um identificado por cor e horário, para que cuidador e paciente nunca tenham dúvida sobre qual dose é qual.</p>
+    </div>
+    <div class="legend reveal">
+      <div class="legend-item"><span class="chip" style="background:var(--morning)"></span><div class="time">08:00</div><div class="label">Manhã — ex: Paracetamol</div></div>
+      <div class="legend-item"><span class="chip" style="background:var(--afternoon)"></span><div class="time">14:00</div><div class="label">Tarde — ex: Dipirona</div></div>
+      <div class="legend-item"><span class="chip" style="background:var(--evening)"></span><div class="time">20:00</div><div class="label">Noite — ex: Losartana</div></div>
+      <div class="legend-item"><span class="chip" style="background:var(--muted)"></span><div class="time">Outros</div><div class="label">Doses avulsas ou eventuais</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="app">
+  <div class="wrap app-section">
+    <div class="reveal">
+      <div class="kicker">O alarme no bolso</div>
+      <h2>Configurado pelo app. Avisado em tempo real.</h2>
+      <p style="margin-top:16px; color:var(--ink-soft); font-size:16.5px; line-height:1.6;">A agenda de remédios é montada no celular e sincronizada por Bluetooth e Wi-Fi. Cada alarme, cada confirmação, cada dose perdida aparece para quem cuida — mesmo a quilômetros de distância.</p>
+      <div class="app-features">
+        <div class="feature"><div class="ico">⏱</div><div><h4>Agenda configurável</h4><p>Defina remédio, dose e horário direto pelo celular.</p></div></div>
+        <div class="feature"><div class="ico">🔔</div><div><h4>Notificação em tempo real</h4><p>Saiba na hora se a dose foi tomada — ou esquecida.</p></div></div>
+        <div class="feature"><div class="ico">📶</div><div><h4>Bluetooth + Wi-Fi</h4><p>Pareamento simples, sem fios, sem complicação.</p></div></div>
+      </div>
+    </div>
+    <div class="reveal">
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="phone-status"><span>9:41</span><span>···</span></div>
+          <div class="phone-head">Caixa de Medicação</div>
+          <div class="phone-body">
+            <div class="phone-label">Próximo lembrete</div>
+            <div class="phone-next">
+              <div class="time">08:00</div>
+              <div class="med">Paracetamol · 500mg — 1 comprimido</div>
+              <div class="badge">Alarme ativo</div>
+            </div>
+            <div class="phone-label">Agenda do dia</div>
+            <div class="agenda-row"><div style="display:flex;align-items:center;"><span class="agenda-time">08:00</span></div><div style="flex:1; margin-left:6px;"><span class="agenda-dot" style="background:var(--morning); display:inline-block;"></span>Paracetamol 500mg</div></div>
+            <div class="agenda-row"><div style="display:flex;align-items:center;"><span class="agenda-time">14:00</span></div><div style="flex:1; margin-left:6px;"><span class="agenda-dot" style="background:var(--afternoon); display:inline-block;"></span>Dipirona 500mg</div></div>
+            <div class="agenda-row"><div style="display:flex;align-items:center;"><span class="agenda-time">20:00</span></div><div style="flex:1; margin-left:6px;"><span class="agenda-dot" style="background:var(--evening); display:inline-block;"></span>Losartana 50mg</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="specs">
+  <div class="wrap specs-grid">
+    <div class="dims reveal">
+      <div class="kicker">Dimensões aproximadas</div>
+      <div class="dims-row"><span>Largura</span><span>18,5 cm</span></div>
+      <div class="dims-row"><span>Profundidade</span><span>9,5 cm</span></div>
+      <div class="dims-row"><span>Altura</span><span>6,5 cm</span></div>
+      <div class="dims-row"><span>Compartimentos</span><span>4× codificados por cor</span></div>
+      <div class="dims-row"><span>Conector</span><span>USB-C</span></div>
+    </div>
+    <div class="reveal">
+      <div class="kicker">Especificações</div>
+      <h2 style="margin-bottom:24px;">Pensado para durar o dia — e o uso diário.</h2>
+      <div class="specs-list">
+        <div class="item"><span class="mark">01</span><div><h4 style="font-size:15.5px; font-weight:600;">Alarme sonoro alto e claro</h4><p style="font-size:14px; color:var(--ink-soft); margin-top:4px;">Audível mesmo em ambientes com som de TV ou rádio ligado.</p></div></div>
+        <div class="item"><span class="mark">02</span><div><h4 style="font-size:15.5px; font-weight:600;">Bateria de longa duração</h4><p style="font-size:14px; color:var(--ink-soft); margin-top:4px;">Autonomia pensada para dias sem preocupação com carga.</p></div></div>
+        <div class="item"><span class="mark">03</span><div><h4 style="font-size:15.5px; font-weight:600;">Tampa segura e resistente</h4><p style="font-size:14px; color:var(--ink-soft); margin-top:4px;">Protege as doses organizadas contra quedas e uso diário.</p></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="trust">
+  <div class="trust-item"><span class="icotop">🧭</span>Mais autonomia para quem toma o remédio sozinho</div>
+  <div class="trust-item"><span class="icotop">👵</span>Pensado para todas as idades, especialmente idosos</div>
+  <div class="trust-item"><span class="icotop">🕰️</span>Nenhum medicamento esquecido</div>
+  <div class="trust-item"><span class="icotop">👨‍👩‍👧</span>Tranquilidade para toda a família</div>
+</div>
+
+<section class="closing" id="contato">
+  <div class="wrap">
+    <div class="kicker" style="text-align:center;">O próximo passo</div>
+    <h2>Essa ideia ainda está no papel — e queremos construí-la com quem se importa.</h2>
+    <p>Se você quer apoiar o projeto, testar um protótipo ou simplesmente trocar uma ideia sobre o problema, fale com a gente.</p>
+    <div class="cta-row">
+      <a href="mailto:contato@cuida.exemplo" class="btn-primary">Falar com a equipe</a>
+      <a href="#como-funciona" class="btn-secondary">Rever como funciona</a>
+    </div>
+  </div>
+</section>
+
+<footer class="wrap">
+  <div class="tagline">© 2026 cuida — conceito em desenvolvimento. Lembre. Avise. Cuide.</div>
+  <div class="flinks">
+    <a href="#como-funciona">Como funciona</a>
+    <a href="#app">App</a>
+    <a href="#specs">Especificações</a>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ---------- scroll reveal ----------
+const revealEls = document.querySelectorAll('.reveal');
+const io = new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); } });
+},{threshold:0.15});
+revealEls.forEach(el=>io.observe(el));
+
+// ---------- 3D viewer ----------
+(function(){
+  const holder = document.getElementById('canvas-holder');
+  const statusEl = document.getElementById('viewerStatus');
+  const cardW = () => holder.parentElement.clientWidth;
+  const cardH = () => holder.parentElement.clientHeight;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(38, cardW()/cardH(), 0.1, 100);
+  camera.position.set(3.4, 2.4, 4.4);
+  camera.lookAt(0,0.2,0);
+
+  const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(cardW(), cardH());
+  renderer.shadowMap.enabled = true;
+  holder.appendChild(renderer.domElement);
+
+  // lights
+  scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+  const key = new THREE.DirectionalLight(0xffffff, 0.9);
+  key.position.set(4,6,3);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024,1024);
+  scene.add(key);
+  const fill = new THREE.DirectionalLight(0xdfe6ff, 0.35);
+  fill.position.set(-4,2,-3);
+  scene.add(fill);
+
+  // ground (soft shadow catcher)
+  const groundTex = (() => {
+    const c = document.createElement('canvas'); c.width=256; c.height=256;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(128,128,10,128,128,128);
+    g.addColorStop(0,'rgba(19,27,46,0.28)');
+    g.addColorStop(1,'rgba(19,27,46,0)');
+    ctx.fillStyle=g; ctx.fillRect(0,0,256,256);
+    return new THREE.CanvasTexture(c);
+  })();
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(6,6),
+    new THREE.MeshBasicMaterial({map:groundTex, transparent:true})
+  );
+  ground.rotation.x = -Math.PI/2;
+  ground.position.y = -0.86;
+  scene.add(ground);
+
+  // ---------- device group ----------
+  const device = new THREE.Group();
+  scene.add(device);
+
+  const bodyMat = new THREE.MeshStandardMaterial({color:0xf3f4f0, roughness:0.55, metalness:0.05});
+  const darkMat = new THREE.MeshStandardMaterial({color:0x181d29, roughness:0.4, metalness:0.2});
+  const grooveMat = new THREE.MeshStandardMaterial({color:0xcfd2c9, roughness:0.8});
+
+  // main body
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2.4,0.85,1.25), bodyMat);
+  body.position.y = -0.05;
+  body.castShadow = true; body.receiveShadow = true;
+  device.add(body);
+
+  // lid grooves (compartment dividers)
+  const grooveColors = [0x2f6fa6, 0x3e8f63, 0x7c5ca6, 0x8891a0];
+  for(let i=0;i<3;i++){
+    const g = new THREE.Mesh(new THREE.BoxGeometry(0.02,0.06,1.27), grooveMat);
+    g.position.set(-0.9 + i*0.6, 0.385, 0);
+    device.add(g);
+  }
+  for(let i=0;i<4;i++){
+    const chip = new THREE.Mesh(
+      new THREE.BoxGeometry(0.42,0.03,0.12),
+      new THREE.MeshStandardMaterial({color:grooveColors[i], roughness:0.5})
+    );
+    chip.position.set(-0.9 + i*0.6, 0.4, 0.68);
+    device.add(chip);
+  }
+
+  // front panel (screen housing) - darker front face
+  const frontPanel = new THREE.Mesh(new THREE.BoxGeometry(1.55,0.62,0.05), darkMat);
+  frontPanel.position.set(-0.25,-0.05,0.65);
+  device.add(frontPanel);
+
+  // screen canvas texture
+  const screenCanvas = document.createElement('canvas');
+  screenCanvas.width = 512; screenCanvas.height = 200;
+  const sctx = screenCanvas.getContext('2d');
+  const screenTex = new THREE.CanvasTexture(screenCanvas);
+  const screenMat = new THREE.MeshBasicMaterial({map:screenTex});
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.42,0.5), screenMat);
+  screen.position.set(-0.25,-0.05,0.681);
+  device.add(screen);
+
+  const scheduleTimes = [8,14,20];
+  const scheduleMeds = [
+    {name:'Paracetamol', dose:'500mg · 1 comprimido'},
+    {name:'Dipirona', dose:'500mg · 1 comprimido'},
+    {name:'Losartana', dose:'50mg · 1 comprimido'}
+  ];
+  let confirmedUntil = 0;
+
+  function drawScreen(){
+    const now = new Date();
+    const h = now.getHours(), m = now.getMinutes();
+    let idx = 0;
+    for(let i=0;i<scheduleTimes.length;i++){ if(h >= scheduleTimes[i]) idx = i; }
+    let nextIdx = (idx+1) % scheduleTimes.length;
+    const timeStr = String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+    const nextTimeStr = String(scheduleTimes[nextIdx]).padStart(2,'0')+':00';
+
+    sctx.fillStyle = '#0c1018';
+    sctx.fillRect(0,0,512,200);
+    const confirmed = performance.now() < confirmedUntil;
+    sctx.fillStyle = confirmed ? '#3fd6a8' : '#ffffff';
+    sctx.font = '700 64px JetBrains Mono, monospace';
+    sctx.fillText(timeStr, 22, 88);
+    sctx.font = '600 30px Inter, sans-serif';
+    sctx.fillStyle = '#e7e9e4';
+    sctx.fillText(scheduleMeds[idx].name, 22, 128);
+    sctx.font = '400 22px Inter, sans-serif';
+    sctx.fillStyle = '#8891a0';
+    sctx.fillText(scheduleMeds[idx].dose, 22, 158);
+    sctx.font = '500 20px JetBrains Mono, monospace';
+    sctx.fillStyle = confirmed ? '#3fd6a8' : '#4fa3e3';
+    sctx.fillText(confirmed ? '✓ dose confirmada' : ('Próxima dose: '+nextTimeStr), 22, 188);
+    screenTex.needsUpdate = true;
+  }
+  drawScreen();
+
+  // LED alert bar (top front edge)
+  const ledMat = new THREE.MeshStandardMaterial({color:0xe15241, emissive:0xe15241, emissiveIntensity:1, roughness:0.3});
+  const led = new THREE.Mesh(new THREE.BoxGeometry(1.7,0.05,0.07), ledMat);
+  led.position.set(-0.25, 0.41, 0.66);
+  device.add(led);
+
+  // confirm button (ring)
+  const ringMat = new THREE.MeshStandardMaterial({color:0x2f6fa6, emissive:0x2f6fa6, emissiveIntensity:0.5, roughness:0.3});
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.16,0.025,16,32), ringMat);
+  ring.position.set(0.75,-0.05,0.7);
+  ring.rotation.x = Math.PI/2 * 0.15;
+  device.add(ring);
+  const ringInner = new THREE.Mesh(new THREE.CircleGeometry(0.14,32), new THREE.MeshBasicMaterial({color:0x101522}));
+  ringInner.position.copy(ring.position); ringInner.position.z += 0.001;
+  device.add(ringInner);
+
+  device.rotation.y = -0.5;
+
+  // ---------- interaction: drag to rotate ----------
+  let dragging=false, lastX=0, lastY=0, velX=0, autoRotate=true;
+  const canvasEl = renderer.domElement;
+
+  function onDown(x,y){ dragging=true; autoRotate=false; lastX=x; lastY=y; }
+  function onMove(x,y){
+    if(!dragging) return;
+    const dx = x-lastX, dy = y-lastY;
+    device.rotation.y += dx*0.008;
+    device.rotation.x = THREE.MathUtils.clamp(device.rotation.x + dy*0.006, -0.4, 0.5);
+    velX = dx*0.0006;
+    lastX=x; lastY=y;
+  }
+  function onUp(){ dragging=false; setTimeout(()=>{ if(!dragging) autoRotate=true; }, 2200); }
+
+  canvasEl.addEventListener('pointerdown', e=>{ onDown(e.clientX,e.clientY); canvasEl.setPointerCapture(e.pointerId); });
+  window.addEventListener('pointermove', e=> onMove(e.clientX,e.clientY));
+  window.addEventListener('pointerup', onUp);
+
+  // click on confirm ring
+  const raycaster = new THREE.Raycaster();
+  const mouse = new THREE.Vector2();
+  canvasEl.addEventListener('click', (e)=>{
+    const rect = canvasEl.getBoundingClientRect();
+    mouse.x = ((e.clientX-rect.left)/rect.width)*2-1;
+    mouse.y = -((e.clientY-rect.top)/rect.height)*2+1;
+    raycaster.setFromCamera(mouse, camera);
+    const hit = raycaster.intersectObjects([ring, ringInner]);
+    if(hit.length){
+      confirmedUntil = performance.now() + 3000;
+      statusEl.textContent = '✓ DOSE CONFIRMADA';
+      statusEl.classList.add('confirmed');
+      setTimeout(()=>{
+        statusEl.textContent = '● ALARME ATIVO';
+        statusEl.classList.remove('confirmed');
+      }, 3000);
+    }
+  });
+
+  // ---------- resize ----------
+  window.addEventListener('resize', ()=>{
+    camera.aspect = cardW()/cardH();
+    camera.updateProjectionMatrix();
+    renderer.setSize(cardW(), cardH());
+  });
+
+  // ---------- render loop ----------
+  let last = performance.now();
+  function animate(t){
+    requestAnimationFrame(animate);
+    const dt = (t-last)/1000; last = t;
+
+    if(autoRotate){ device.rotation.y += 0.18*dt; }
+    else if(!dragging){ device.rotation.y += velX; velX *= 0.92; }
+
+    const confirmed = t < confirmedUntil;
+    if(confirmed){
+      ledMat.color.set(0x1f9b82); ledMat.emissive.set(0x1f9b82); ledMat.emissiveIntensity = 0.9;
+      ringMat.emissiveIntensity = 1.1;
+    } else {
+      const pulse = 0.5 + Math.sin(t*0.006)*0.5;
+      ledMat.color.set(0xe15241); ledMat.emissive.set(0xe15241);
+      ledMat.emissiveIntensity = 0.5 + pulse*0.9;
+      ringMat.emissiveIntensity = 0.4 + Math.sin(t*0.003)*0.15;
+    }
+    if(Math.floor(t/1000) !== Math.floor(last/1000)) {} // noop guard
+    drawScreen();
+
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>
